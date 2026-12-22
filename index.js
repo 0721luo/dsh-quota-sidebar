@@ -785,7 +785,13 @@ async function snapshot(ctx, force) {
   return { generatedAt: Date.now(), providers }
 }
 
-/** Whether this request comes from a page on this machine. */
+/**
+ * Whether this request may read the snapshot: a loopback Host, an absent or
+ * exact same-authority http(s) Origin, and a non-cross-site Fetch-Metadata
+ * marker. `Origin: null` (opaque) and other schemes are refused, matching DSH
+ * core's own api-request-trust rule. The route is for the default local
+ * deployment only; it is not a remote-access surface.
+ */
 function isLoopbackRequest(req) {
   const host = String(req.headers.host ?? '')
   const hostname = host.startsWith('[')
@@ -794,13 +800,15 @@ function isLoopbackRequest(req) {
   if (!LOOPBACK_HOSTNAMES.has(hostname)) return false
 
   const origin = req.headers.origin
-  if (typeof origin === 'string' && origin !== '' && origin !== 'null') {
+  if (origin !== undefined) {
+    if (typeof origin !== 'string' || origin === '' || origin === 'null') return false
     try {
       const parsed = new URL(origin)
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
       const originHost = parsed.hostname.toLowerCase()
       if (!LOOPBACK_HOSTNAMES.has(originHost) && !LOOPBACK_HOSTNAMES.has(`[${originHost}]`)) return false
       // Exact same-origin: the page's origin must name this very Host (host + port).
-      if (parsed.host.toLowerCase() !== String(req.headers.host ?? '').toLowerCase()) return false
+      if (parsed.host.toLowerCase() !== host.toLowerCase()) return false
     } catch {
       return false
     }
@@ -861,7 +869,7 @@ export const inject = ['webServer']
  * the proxy discovery without a running Harness. Not part of the plugin contract:
  * nothing outside this package should import them.
  */
-export const internals = { requestJson, resolveProxy, parseHttpResponse, snapshot, mapAgyOutput, classifyAgyError, fetchAgy }
+export const internals = { requestJson, resolveProxy, parseHttpResponse, snapshot, mapAgyOutput, classifyAgyError, fetchAgy, isLoopbackRequest }
 
 /**
  * Serve the snapshot route for this plugin's lifetime.

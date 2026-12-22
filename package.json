@@ -41,7 +41,7 @@
     "icon.svg"
   ],
   "scripts": {
-    "test": "node test/agy-mapping.mjs && node test/dict-parity.mjs && node test/client-render.mjs",
+    "test": "node test/agy-mapping.mjs && node test/dict-parity.mjs && node test/client-render.mjs && node test/request-trust.mjs",
     "test:live:agy": "node test/live/agy-live.mjs",
     "test:live:transport": "node test/live/transport-smoke.mjs",
     "test:live:render": "node test/live/headless-render.mjs"

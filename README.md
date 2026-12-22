@@ -83,12 +83,13 @@ dsh plugin --profile web remove dsh-quota-sidebar
 - DeepSeek / OpenCode 的 Key 只从 **DSH 凭据**（或同名环境变量）读取，每次请求现取，不缓存、不落盘、不写日志、不回传页面。
 - Codex 读取本机 `~/.codex/auth.json` 的 OAuth access token；过期只提示去 Codex 刷新登录，不自行 refresh。
 - Antigravity 只调用官方只读子命令 `agy usage --json`，**不读取、不转发 Google 的 token**；失败只回固定错误码与静态提示，**不回传 stderr / stdout 原文**（可能含账号、路径或登录链接）。
-- Host 路由：`Host` 必须是环回地址（127.0.0.1 / localhost / [::1]）；若带 `Origin`，必须与该 `Host` **精确同源**（同主机同端口，`Origin: null` 不匹配）；`Sec-Fetch-Site` 只允许 `same-origin` / `same-site` / `none`；升级到 DSH 0.3+ 时显式声明 `auth: 'anonymous'` 以通过默认 cookie 门槛，同时保留上述校验；响应带 `Cache-Control: no-store`。
+- Host 路由：`Host` 必须是环回地址（仅 127.0.0.1 / localhost / [::1]）；若带 `Origin`，必须是 http(s) 且与该 `Host` **精确同源**（同主机同端口）；`Origin: null`（不透明源）与其它 scheme 一律拒绝，与 DSH 核心的 `api-request-trust` 规则一致；`Sec-Fetch-Site` 只允许 `same-origin` / `same-site` / `none`。升级到 DSH 0.3+ 时显式声明 `auth: 'anonymous'` 以通过默认 cookie 门槛，同时保留上述校验；响应带 `Cache-Control: no-store`。
+- **仅面向默认的本机部署**：路由是匿名 + 环回地址判断，不是远程访问面。不要把 DSH 暴露在会改写 `Host` 为环回地址的反向代理/公网后面再指望这层校验挡住外部请求（那种部署应依赖 DSH 自身的认证/受信主机策略，本插件未接入）。
 - 对 Codex 只投影固定字段，账户身份（`user_id` / `email`）不进页面，也不落在快照里。
 
 ## 刷新与缓存
 
-- 面板挂载时取一次（走缓存，不强制）；之后每 **60 秒**一次，但只在「文档可见 + 该标签页确实画出来」时触发（`document.visibilityState` + `IntersectionObserver`）。客户端请求带 45 秒中止超时。
+- 面板挂载时取一次（走缓存，不强制）；之后每 **60 秒**一次，但只在「文档可见 + 该标签页确实画出来」时触发（`document.visibilityState` + `IntersectionObserver`）。客户端请求带 60 秒中止超时。
 - 手动刷新走 `?force=1`，绕过 Host 缓存；两次加载间隔小于 5 秒会被合并。
 - Host 侧缓存与并发去重（多窗口只打一次上游）：
 
@@ -104,13 +105,13 @@ dsh plugin --profile web remove dsh-quota-sidebar
 - 四家独立降级：一家失败只影响它自己的卡片。
 - 401/403/429 分别给不同提示与退避：429 退避 5 分钟；401 提示重新登录（Codex）或检查 Key（DeepSeek/OpenCode）。
 - `auth.json` 可能被 Codex 写到一半：读失败会等待 150 ms 重读一次。
-- agy 专项：可执行文件按 `DSH_QUOTA_AGY_BIN` → `%LOCALAPPDATA%\agy\bin\agy.exe` → PATH 里的 `agy` 顺序探测，成功路径缓存；`ENOENT` 才换下一个。20 秒超时、`status !== 'SUCCESS'`、非 JSON、缺 `command.data.groups`、没有任何已知窗口，各有独立错误码与静态提示（`AGY_TIMEOUT` / `AGY_EXIT` / `AGY_STATUS` / `BAD_OUTPUT` / `NO_CLI`）。逐桶校验：只认 `weekly` / `5h`；`remaining_fraction` 必须是真数值（`null`/缺省不会当成 0），越界夹到 0–100%；`reset_time` 缺失显示 `—`。
+- agy 专项：可执行文件按 `DSH_QUOTA_AGY_BIN` → `%LOCALAPPDATA%\agy\bin\agy.exe` → PATH 里的 `agy` 顺序探测，成功路径缓存；`ENOENT` 才换下一个。45 秒超时、`status !== 'SUCCESS'`、非 JSON、缺 `command.data.groups`、没有任何已知窗口，各有独立错误码与静态提示（`AGY_TIMEOUT` / `AGY_EXIT` / `AGY_STATUS` / `BAD_OUTPUT` / `NO_CLI`）。逐桶校验：只认 `weekly` / `5h`；`remaining_fraction` 必须是真数值（`null`/缺省不会当成 0），越界夹到 0–100%；`reset_time` 缺失显示 `—`。
 - 网络：Node 的 `fetch` 不读 Windows 系统代理；DeepSeek / OpenCode / Codex 先直连（6 秒），失败后探测本机代理（环境变量优先，其次 Windows 用户级代理）并通过 CONNECT 隧道重试（20 秒），成功路径会被记住。
 
 ## 已知限制
 
 - Codex 的 `wham/usage` 与 agy 的 `usage --json` 都是客户端接口/子命令，不是长期稳定契约；上游变化时会显示错误码并保留上一次成功值。
-- agy 每次调用约 8–10 秒，首次冷启动或强制刷新需要等待。
+- agy 每次调用实测约 10–20 秒（v1.6.2，随网络波动），首次冷启动或强制刷新需要等待；超过 45 秒视为超时。
 - DSH Desktop 适配依据官方源码与同一套 client 约定实现，**作者环境未安装桌面端，未做桌面实机验证**；如遇问题请附版本与现象提 issue。
 - Windows 用户级代理探测仅限 Windows；其它平台依赖 `HTTPS_PROXY` / `DSH_QUOTA_HTTPS_PROXY` 等环境变量（`DSH_QUOTA_NO_PROXY=1` 可禁用）。
 - 侧栏只在有会话时可用；子代理会话里标签页照常显示。
