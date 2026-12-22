@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "额度侧栏",
+    "description": "在右侧边栏新增「额度」标签页：DeepSeek API 余额、OpenCode Go 的 5 小时/每周/本月窗口、Codex 的 5 小时与每周窗口，以及 Antigravity CLI（agy）按模型组的 5 小时与每周窗口（5 小时在上），并显示各自的重置或到期时间。DeepSeek 与 OpenCode 的密钥取自 DSH 凭据，Codex 读取本机 Codex 登录态，agy 调用本机只读的 agy usage --json；面板打开期间每 60 秒自动刷新，也可手动刷新。"
+  }
+}

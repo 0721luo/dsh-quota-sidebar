@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Quota sidebar",
+    "description": "Adds a Quota tab to the right sidebar: the DeepSeek API balance, the OpenCode Go 5-hour/weekly/monthly windows, the Codex 5-hour and weekly windows, and the Antigravity CLI (agy) per-model-group 5-hour and weekly windows (5-hour first), each with its reset or expiry time. DeepSeek and OpenCode keys come from DSH credentials, Codex reads the local Codex login, and agy runs the local read-only agy usage --json; the panel refreshes every 60 seconds while shown and can be refreshed by hand."
+  }
+}

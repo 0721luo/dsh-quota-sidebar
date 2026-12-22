@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" role="img" aria-label="Quota">
+  <rect x="2" y="2" width="32" height="32" rx="9" fill="#1f6feb" opacity="0.12"/>
+  <path d="M8 27.5h20" stroke="#1f6feb" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+  <rect x="8.5" y="17" width="5" height="8" rx="1.7" stroke="#1f6feb" stroke-width="2" fill="none"/>
+  <rect x="15.75" y="12" width="5" height="13" rx="1.7" stroke="#1f6feb" stroke-width="2" fill="none"/>
+  <rect x="23" y="7" width="5" height="18" rx="1.7" fill="#1f6feb"/>
+</svg>
