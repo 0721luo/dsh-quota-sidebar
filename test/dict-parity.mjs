@@ -7,7 +7,8 @@
 
 import { readFileSync } from 'node:fs'
 
-const text = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+// Normalize CRLF so the dictionary end marker matches on Windows clones too.
+const text = readFileSync(new URL('../client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
 function dictionaryKeys(name) {
   const start = text.indexOf(`const ${name} = {`)
